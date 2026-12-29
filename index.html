@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMM141 Biyomedikal / Medikal Enstrümantasyon | Final Çalışma ve Test Uygulaması</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<!-- Tailwind yerleşim için, alttaki <style> bileşenler için. CDN yüklenmezse sayfa yine çalışır. -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  :root{
+    --ink:#0f172a; --soft:#475569; --line:#e2e8f0; --edge:#cbd5e1; --page:#f1f5f9;
+    --teal:#0f766e; --teal-bg:#f0fdfa; --teal-line:#99f6e4;
+    --bad:#be123c; --bad-bg:#fff1f2; --bad-line:#fecdd3;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{color-scheme:light;scroll-padding-top:8rem;overflow-anchor:none;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--page);color:var(--ink);line-height:1.6;font-family:Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.5}
+  :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .wrap{max-width:66rem;margin-inline:auto;padding-inline:1rem}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  /* Üst çubuk: EKG kâğıdında puanla birlikte uzayan iz */
+  .bar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line)}
+  .strip{position:relative;flex:1;height:2.5rem;overflow:hidden;border:1px solid var(--teal-line);border-radius:.25rem;
+    background:linear-gradient(#ccfbf1 1px,transparent 1px) 0 0/100% 8px,linear-gradient(90deg,#ccfbf1 1px,transparent 1px) 0 0/8px 100%,var(--teal-bg)}
+  .strip svg{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 100% 0 0);transition:clip-path .5s ease-out}
+  .strip path{fill:none;stroke:var(--teal);stroke-width:1.75;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .strip i{position:absolute;left:0;right:0;top:65%;height:2px;margin-top:-1px;background:#94a3b8;transition:left .5s ease-out}
+  .tabs{display:flex}
+  .tab{flex:1;min-width:0;padding:.5rem .25rem;border:0;border-bottom:3px solid transparent;background:none;line-height:1.3}
+  .tab b{display:block;font-weight:600}
+  .tab span{font-size:.8rem;color:var(--soft);font-variant-numeric:tabular-nums}
+  .tab[aria-selected=true]{border-bottom-color:var(--teal)}
+  .tab[aria-selected=true] b{color:var(--teal)}
+
+  /* Düğmeler */
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem .95rem;border:1px solid var(--edge);border-radius:.5rem;background:#fff;font-size:.925rem;font-weight:600;line-height:1.25}
+  .btn:hover:enabled{border-color:var(--teal);color:var(--teal)}
+  .btn[aria-pressed=true]{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+  .btn.main{border-color:var(--teal);background:var(--teal);color:#fff}
+  .btn.main:hover:enabled{background:#115e59;color:#fff}
+  .seg{display:flex;padding:.2rem;border-radius:.6rem;background:var(--line)}
+  .seg button{flex:1;min-height:2.5rem;padding:.25rem .5rem;border:0;border-radius:.45rem;background:none;font-size:.925rem;font-weight:600;color:var(--soft)}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--teal);box-shadow:0 1px 2px rgb(15 23 42/.15)}
+  .link{padding:0;border:0;background:none;color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  @media(min-width:1024px){.side{max-height:calc(100vh - 9rem);overflow-y:auto;padding:3px}}
+
+  /* “Bütün Cevapları Göster” açıkken altta duran şerit */
+  .peekbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:1rem;
+    padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));background:var(--ink);color:#fff;font-size:.95rem;line-height:1.35}
+  .peekbar .btn{flex:none;border-color:#fff;background:#fff;color:var(--ink)}
+  .peek main{padding-bottom:6rem}
+
+  /* Soru haritası */
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.1rem,1fr));gap:.3rem}
+  .dot{height:2.1rem;padding:0;border:1px solid var(--edge);border-radius:.375rem;background:#fff;font-size:.85rem;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
+  .dot[data-mark=picked]{border:2px solid var(--teal);color:var(--teal)}
+  .dot[data-mark=ok]{border-color:var(--teal);background:var(--teal);color:#fff}
+  .dot[data-mark=bad]{border-color:var(--bad);background:var(--bad);color:#fff;text-decoration:line-through}
+
+  /* Soru kâğıdı */
+  .paper{border:1px solid var(--line);border-radius:.5rem;background:#fff}
+  .paper .q+.q{border-top:1px solid var(--line)}
+  .q{display:grid;grid-template-columns:2.25rem minmax(0,1fr);padding:1.4rem 1rem}
+  .q-no{font-size:1.1rem;font-weight:700;line-height:1.5;color:var(--teal);font-variant-numeric:tabular-nums}
+  .q-text{margin:0;font-size:1.06rem;font-weight:600;line-height:1.5}
+  .q-rest{grid-column:1/-1;margin-top:.9rem}
+  @media(min-width:640px){.q{padding:1.6rem 1.5rem}.q-rest{grid-column:2}}
+  .fig{display:block;width:100%;max-width:21rem;height:auto;margin:0 0 1rem}
+  .tbl{border-collapse:collapse;margin:0 0 1rem;font-size:.96rem}
+  .tbl th,.tbl td{border:1px solid var(--edge);padding:.4rem .9rem;text-align:left}
+  .tbl th{background:var(--page);font-weight:600}
+
+  .opt{display:flex;align-items:flex-start;gap:.7rem;width:100%;margin:.15rem 0;padding:.55rem .7rem;border:1px solid transparent;border-radius:.5rem;background:none;text-align:left;line-height:1.55}
+  .ltr{flex:none;display:grid;place-items:center;width:1.75rem;height:1.75rem;border:1.5px solid var(--edge);border-radius:50%;font-size:.875rem;font-weight:600;color:var(--soft)}
+  @media(hover:hover){.opt[aria-disabled=false]:hover{background:var(--page)}}
+  .opt[aria-disabled=true]{cursor:default}
+  .opt[aria-disabled=true][data-mark=""]{color:var(--soft)}
+  .opt[data-mark=picked] .ltr{border:2.5px solid var(--teal);color:var(--teal)}
+  .opt[data-mark=ok]{border-color:var(--teal-line);background:var(--teal-bg)}
+  .opt[data-mark=ok] .ltr{border-color:var(--teal);background:var(--teal);color:#fff}
+  .opt[data-mark=bad]{border-color:var(--bad-line);background:var(--bad-bg)}
+  .opt[data-mark=bad] .ltr{border-color:var(--bad);background:var(--bad);color:#fff}
+  .tag{display:block;font-size:.8rem;font-weight:600;color:var(--teal)}
+  .tag:empty{display:none}
+  .opt[data-mark=bad] .tag{color:var(--bad)}
+
+  .why{margin-top:1rem;padding:.9rem 1rem;border-radius:.5rem;background:#f8fafc;font-size:.96rem}
+  .why p,.ans p{margin:0 0 .6rem}
+  .why p:last-child,.ans p:last-child{margin-bottom:0}
+  .yes{color:var(--teal)} .no{color:var(--bad)}
+  .src,.note{font-size:.85rem;color:var(--soft)}
+  .src a{text-decoration:underline;text-underline-offset:2px;color:inherit}
+
+  /* Boşluk doldurma */
+  .fill .q-text{font-weight:500;line-height:2.4}
+  .fill .q-no{line-height:2.4}
+  .blank{width:9.5rem;max-width:100%;margin:0 .2rem;padding:.25rem .5rem;border:0;border-bottom:2px solid #94a3b8;border-radius:.25rem .25rem 0 0;background:var(--page);font-weight:600;line-height:1.5;text-align:center}
+  .blank[data-mark=ok]{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+  .blank[data-mark=bad]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+
+  /* Klasik kartlar ve formüller */
+  .card{border:1px solid var(--line);border-radius:.75rem;background:#fff}
+  .card+.card{margin-top:.75rem}
+  .card[data-known]{border-color:var(--teal)}
+  .ans{margin-top:1rem;padding-top:1rem;border-top:1px dashed var(--edge)}
+  .ans ul{margin:0 0 .8rem;padding-left:1.2rem;list-style:disc}
+  .ans li{margin:.3rem 0}
+  .formula{margin:0 0 .8rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.5rem;background:#f8fafc;font-size:1.08rem;white-space:nowrap;overflow-x:auto}
+  .formula>div{margin:.45rem 0}
+  .frac{display:inline-flex;flex-direction:column;vertical-align:middle;margin:0 .2em;text-align:center;line-height:1.5}
+  .frac>span{padding:0 .4em}
+  .frac>span:first-child{border-bottom:1.5px solid currentColor}
+  .par{font-size:1.9em;font-weight:400;line-height:1;vertical-align:middle}
+  #sonuc:focus{outline:none}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="wrap pt-6 pb-4 sm:pt-8">
+  <h1 class="text-2xl font-bold tracking-tight text-balance sm:text-3xl">BMM141 Biyomedikal / Medikal Enstrümantasyon</h1>
+  <p class="mt-1 max-w-2xl text-slate-600">Final çalışma ve test uygulaması. Her doğru cevap ve öğrendiğin her kart puanını artırır, EKG izini uzatır. Toplam <span id="toplam"></span> soru 100 puan eder.</p>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="flex items-center gap-4 pt-3">
+      <div class="strip" id="serit" role="progressbar" aria-label="Toplam puan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <svg id="iz" viewBox="0 0 480 40" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
+        <i id="duz"></i>
+      </div>
+      <p class="whitespace-nowrap"><b id="puan" class="text-2xl tabular-nums">0</b> <span class="text-sm text-slate-600">/ 100 puan</span></p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Bölümler">
+      <button type="button" class="tab" role="tab" id="tab-test" data-tab="test" aria-controls="panel-test"><b>Test</b><span id="n-test"></span></button>
+      <button type="button" class="tab" role="tab" id="tab-bosluk" data-tab="bosluk" aria-controls="panel-bosluk"><b>Boşluk</b><span id="n-bosluk"></span></button>
+      <button type="button" class="tab" role="tab" id="tab-klasik" data-tab="klasik" aria-controls="panel-klasik"><b>Klasik</b><span id="n-klasik"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap py-6">
+  <!-- 1. Test -->
+  <section id="panel-test" role="tabpanel" aria-labelledby="tab-test" class="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
+    <aside class="side mb-6 space-y-4 lg:sticky lg:top-32 lg:order-2 lg:mb-0">
+      <h2 class="text-xl font-bold tracking-tight">Çoktan seçmeli test</h2>
+      <div class="seg" role="group" aria-label="Kontrol biçimi">
+        <button type="button" data-mode="aninda">Anında Kontrol</button>
+        <button type="button" data-mode="sinav">Sınav Modu</button>
+      </div>
+      <p id="mod-not" class="text-sm text-slate-600"></p>
+      <div class="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap">
+        <button type="button" class="btn" data-act="goster">Bütün Cevapları Göster</button>
+        <button type="button" class="btn" id="tekrar" data-act="tekrar">Yanlışları Tekrar Çöz</button>
+        <button type="button" class="btn" data-act="karistir">Soruları Karıştır</button>
+        <button type="button" class="btn" data-act="sifirla">Sıfırla</button>
+      </div>
+      <div id="harita" class="map" role="group" aria-label="Soru haritası"></div>
+    </aside>
+    <div>
+      <p id="altkume" class="mb-4" hidden>Yalnızca yanlış yaptıkların gösteriliyor. <button type="button" class="link" data-act="tumu">Tüm sorulara dön</button></p>
+      <div id="liste" class="paper"></div>
+      <div id="sonuc" class="mt-5 space-y-3" tabindex="-1"></div>
+    </div>
+  </section>
+
+  <!-- 2. Boşluk doldurma -->
+  <section id="panel-bosluk" role="tabpanel" aria-labelledby="tab-bosluk" class="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8" hidden>
+    <aside class="side mb-6 space-y-4 lg:sticky lg:top-32 lg:order-2 lg:mb-0">
+      <h2 class="text-xl font-bold tracking-tight">Boşluk doldurma</h2>
+      <p class="text-sm text-slate-600">Büyük/küçük harf fark etmez. “Büyük” yerine “yüksek” gibi eşanlamlılar ve Türkçe karaktersiz yazım da kabul edilir.</p>
+      <div class="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap">
+        <button type="button" class="btn" data-act="goster">Bütün Cevapları Göster</button>
+        <button type="button" class="btn" data-act="kontrolHepsi">Tümünü Kontrol Et</button>
+        <button type="button" class="btn" data-act="temizle">Boşlukları Temizle</button>
+      </div>
+    </aside>
+    <div id="bosluklar" class="paper"></div>
+  </section>
+
+  <!-- 3. Klasik ve hesaplama -->
+  <section id="panel-klasik" role="tabpanel" aria-labelledby="tab-klasik" class="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8" hidden>
+    <aside class="side mb-6 space-y-4 lg:sticky lg:top-32 lg:order-2 lg:mb-0">
+      <h2 class="text-xl font-bold tracking-tight">Klasik ve hesaplama</h2>
+      <p class="text-sm text-slate-600">Önce cevabı kendin söyle ya da yaz, sonra kartı aç. Bildiğin kartı “Öğrendim” ile işaretle.</p>
+      <button type="button" class="btn" id="hepsi" data-act="kartlar">Tümünü Aç</button>
+    </aside>
+    <div id="kartlar"></div>
+  </section>
+</main>
+
+<div class="peekbar" id="acik" hidden>
+  <span>Bütün cevaplar açık. Soru çözmek için gizle.</span>
+  <button type="button" class="btn" data-act="goster">Cevapları Gizle</button>
+</div>
+<p id="duyuru" class="sr" aria-live="polite"></p>
+
+<script>
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+
+/* ---------- Kaynaklar ---------- */
+const MEB = 'https://megep.meb.gov.tr/mte_program_modul/moduller_pdf/';
+const SRC = {
+  vent: ['MEB, Yapay Solunum (Ventilatör) Cihazları', 'https://www.megep.meb.gov.tr/mte_program_modul/moduller_pdf/Yapay%20Solunum%20(ventilat%C3%B6r)%20Cihazlar%C4%B1.pdf'],
+  yuk:  ['MEB, Biyopotansiyel Yükselteçler', MEB + 'Biyopotansiyel%20Y%C3%BCkselte%C3%A7ler.pdf'],
+  alg:  ['MEB, Biyomedikal Algılayıcı ve Dönüştürücüler', MEB + 'Biyomedikal%20Alg%C4%B1lay%C4%B1c%C4%B1%20Ve%20D%C3%B6n%C3%BC%C5%9Ft%C3%BCr%C3%BCc%C3%BCler.pdf'],
+  ekg:  ['MEB, EKG (Elektrokardiyografi)', MEB + 'Ekg%20(elektrokardiografi).pdf'],
+  tan:  ['MEB, Monitörize Etme', MEB + 'Monit%C3%B6rize%20Etme.pdf'],
+  debi: ['BME 251 ders notu, Kan Akış ve Hacminin Ölçülmesi', 'https://staff.emu.edu.tr/alimurat/Documents/BME%20251%20KAN%20Dolas%C4%B1m%C4%B1.ppt'],
+  kalp: ['Ders sunumu, Kan Basıncı ve Kalp Seslerinin Ölçülmesi', 'https://slideplayer.biz.tr/slide/11918936/'],
+  emg:  ['Doktora tezi, EMG işaretlerinin önişlenmesi', 'https://9lib.net/document/qo5p7o55-emg-i%C5%9Faretlerinin-modern-y%C3%B6ntemlerle-%C3%B6ni%C5%9Flenmesi-ve-s%C4%B1n%C4%B1fland%C4%B1r%C4%B1lmas%C4%B1.html'],
+  eng:  ['Argematris, EMG kullanım alanları', 'https://www.argematris.com/hizmetlerimiz/ems-surpass-emg-cihazi-tamiri-ve-bakimi/'],
+  akim: ['Elektrik Çarpmalarına Yaklaşım (derleme)', 'https://www.researchgate.net/publication/387299215_ELEKTRIK_CARPMALARINA_YAKLASIM'],
+  par:  ['Biyomedikal.net, EKG parazitleri', 'https://biyomedikal.net/ekg-cihazlarinda-sinyal-butunlugu-parazit-onleme-stratejileri-ve-elektrod-yerlesim-protokolleri/'],
+  piro: ['PCE Instruments, Pirometre', 'https://www.pce-instruments.com/turkish/oel_uem-teknolojisi/oel_uem-cihazlarae_/pirometre-kat_160541.htm'],
+  term: ['JAIHS 2021, tıbbi termal görüntüleme derlemesi', 'https://dergipark.org.tr/tr/download/article-file/3955752']
+};
+const src = k => SRC[k] ? `<p class="src">Kaynak: <a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></p>` : '';
+
+/* ---------- Şekiller ---------- */
+const FIG_OPTO = `<svg class="fig" viewBox="0 0 360 190" role="img" aria-label="Dört uçlu eleman. 1 ve 2 uçları arasında LED, 3 ve 4 uçları arasında fototransistör, aralarında ışık okları var.">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="80" y="18" width="200" height="154"/>
+    <path d="M30 45H130V78M130 108V145H30"/>
+    <path d="M113 78H147L130 107ZM113 108H147"/>
+    <path d="M212 86L238 68V45H330M212 104L238 122V145H330"/>
+    <path d="M212 72V118" stroke-width="3.5"/>
+    <path d="M158 85H188M181 79.5L188 85L181 90.5M158 103H188M181 97.5L188 103L181 108.5" stroke="#0f766e"/>
+  </g>
+  <path d="M234 119.2L223.2 117.2L228.3 109.8Z" fill="currentColor"/>
+  <g fill="currentColor" font-size="16" font-weight="600" text-anchor="middle">
+    <text x="18" y="51">1</text><text x="18" y="151">2</text><text x="342" y="51">3</text><text x="342" y="151">4</text>
+  </g>
+</svg>`;
+const FIG_AV = `<svg class="fig" viewBox="0 0 300 225" role="img" aria-label="Kalbin merkezinden çıkan üç ok. aVR sol üste, aVL sağ üste, aVF aşağıya doğru çizilmiş.">
+  <path d="M150 142C112 118 116 88 135 88C144 88 150 96 150 102C150 96 156 88 165 88C184 88 188 118 150 142Z" fill="#fecdd3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M45 110H255M150 18V110" stroke="#64748b" stroke-width="1.25"/>
+    <path d="M150 110L76 67.4M150 110L224 67.4M150 110V186" stroke="currentColor" stroke-width="2.5"/>
+  </g>
+  <path d="M66 61.5L81.1 63.3L75.1 73.7ZM234 61.5L224.9 73.7L218.9 63.3ZM150 198L144 184H156Z" fill="currentColor"/>
+  <g fill="currentColor" font-size="16" font-weight="600" text-anchor="middle">
+    <text x="48" y="57">aVR</text><text x="252" y="57">aVL</text><text x="150" y="218">aVF</text>
+  </g>
+</svg>`;
+const TABLO = `<table class="tbl">
+  <thead><tr><th>Mekanik büyüklükler</th><th>Elektriksel büyüklükler</th></tr></thead>
+  <tbody><tr><td>?</td><td>I - Akım</td></tr><tr><td>?</td><td>V - Gerilim</td></tr><tr><td>R - Direnç</td><td>R - Direnç</td></tr></tbody>
+</table>`;
+
+/* ---------- Bölüm 1: Çoktan seçmeli ---------- */
+const MCQ = [
+  { t: 'Bir ventilasyon istasyonunda aşağıdaki bileşenlerden hangisi bulunmaz?',
+    o: ['harici oksijen kaynağı', 'karıştırıcı', 'kullanıcı ara yüzü', 'yükseltici', 'nemlendirici ve soluk sistemi'], a: 'D', s: 'vent',
+    w: 'İstasyonda ventilatörün yanında harici oksijen kaynağı, gazları karıştıran birim, kullanıcı ara yüzü ile nemlendirici ve soluk sistemi bulunur. Yükseltici (amplifikatör) bu bileşenlerden biri değildir.' },
+  { t: '“EMG işareti şebekeden kaynaklanan 50 Hz’lik gürültüyü engellemek maksadıyla bant genişliği 2 Hz olan bir ................ filtre kullanılır.” Tümcesinde boşluğa aşağıdakilerden hangisi gelmelidir?',
+    o: ['sayısal', 'butterworth', 'çentik', 'FIR', 'IIR'], a: 'C', s: 'emg',
+    w: 'Yalnızca dar bir bandı (50 Hz çevresinde 2 Hz) bastırıp geri kalanını geçiren filtre çentik (notch) filtredir. Diğer şıklar hangi bandın bastırıldığını değil, filtrenin nasıl tasarlandığını anlatır.' },
+  { t: 'Kalp debisinin ve bazı organlara giden kanın ölçülmesinde aşağıdaki yöntemlerden hangisi kullanılır?',
+    o: ['İndikatör seyreltme yöntemi', 'Elektromanyetik yöntem', 'Ultrasonik yöntem', 'Empedans pletismografisi', 'Hepsi'], a: 'E', s: 'debi',
+    w: 'Ders notlarında bu ölçüm için dört yöntem birlikte sayılır. A şıkkı doğru bir yöntemdir ama tek başına eksik kalır; cevap “Hepsi”dir.' },
+  { t: '“Güvenilirliği en yüksek olan ................ aletleridir.” Tümcesinde noktalı kısma aşağıdakilerden hangisi gelmelidir?',
+    o: ['dijital tansiyon', 'manometreli tansiyon', 'cıvalı tansiyon', 'manuel tansiyon', 'otomatik tansiyon'], a: 'C', s: 'tan',
+    w: 'Cıvalı alet basıncı doğrudan cıva sütununun yüksekliğiyle gösterir ve kalibrasyonu zor bozulur. Uzun yıllar altın standart sayılması bundandır.' },
+  { t: 'Damarlar içerisindeki kan akışı için aşağıdakilerden hangisi yanlıştır?',
+    o: ['Kan akışı laminer bir akış olarak kabul edilebilir.', 'Laminer akışta damar çeperlerine temas eden bölgedeki kan akış hızı maksimumdur.', 'Laminer akışta damar çeperlerine temas eden bölgedeki kan akış hızı sıfırdır.', 'Laminer akışta damarın orta bölgesindeki kan akış hızı maksimumdur.', 'Damar içerisindeki laminer akış hızı profili parabol şeklindedir.'], a: 'B',
+    w: 'Çepere değen tabaka sürtünme yüzünden durur, orada hız sıfırdır. Hız merkeze doğru artar ve damar ekseninde en büyük değerini alır; profil bu yüzden paraboldür.' },
+  { t: 'Aşağıdakilerden hangisi fonokardiyografiyi oluşturan temel bileşenlerdendir?',
+    o: ['mikrofon', 'kuvvetlendirici', 'filtreler', 'kaydedici', 'Hepsi'], a: 'E', s: 'kalp',
+    w: 'Kalp sesi mikrofonla alınır, kuvvetlendirilir, filtreden geçirilir ve kaydedilir. Dördü de sistemin temel parçasıdır.' },
+  { t: 'Kardiyolojide darbe kardiyografisi için aşağıdakilerden hangisi söylenebilir?',
+    o: ['Yüksek frekanslı darbelerin kaydına darbe kardiyografisi denir.', 'Basit kalp seslerinin ölçümü ve kaydına darbe kardiyografisi denir.', 'Diyastolik kalp seslerinin ölçümü ve kaydına darbe kardiyografisi denir.', 'Alçak frekanslı darbelerin kaydına darbe kardiyografisi denir.', 'Sistolik gürültü seslerinin ölçümü ve kaydına darbe kardiyografisi denir.'], a: 'D', s: 'kalp',
+    w: 'Yüksek frekanslı kalp sesleri fonokardiyografiyle, karotis ve toplardamar gibi alçak frekanslı darbeler ise darbe kardiyografisiyle kaydedilir.' },
+  { t: '“İşlemsel yükselteçlerde ................ çıkışı (V<sub>ç</sub> = 0) olmasını sağlayacak olan (V<sub>g2</sub> − V<sub>g1</sub>) fark giriş gerilimi olarak tanımlanır.” Tümcesinde noktalı yere aşağıdakilerden hangisi gelmelidir?',
+    o: ['giriş dengesizlik gerilimi', 'çıkış dengesizlik gerilimi', 'giriş dengesizlik akımı', 'çıkış dengesizlik akımı', 'Hiçbiri'], a: 'A', s: 'yuk',
+    w: 'Çıkışı sıfırlamak için girişler arasına uygulanması gereken küçük fark gerilimi, giriş dengesizlik (input offset) gerilimidir. Girişler sıfırken çıkışta kalan gerilime ise çıkış dengesizlik gerilimi denir.' },
+  { t: 'Aşağıdakilerden hangisi işlemsel yükselteçlerde frekans kompanzasyonu için söylenemez?',
+    o: ['Frekans kompanzasyonu negatif geri beslemeli yükselteçlerde kullanılan bir tasarım tekniğidir.', 'Frekans kompanzasyonunun amacı çalışma frekans bandını daraltmaktır.', 'Frekans kompanzasyonunun amacı negatif geri beslemeli bir yükselteçte geri beslemenin pozitife kaymasını engellemektir.', 'Frekans kompanzasyon teknikleri uygulamada lead ve lag olmak üzere iki türe ayrılır.', 'TI-LM118, NS-LM318 gibi işlemsel yükselteçlerin iç devresinde dahili kompanzasyon devreleri bulunmaktadır.'], a: 'B', s: 'yuk',
+    w: 'Asıl amaç, negatif geri beslemenin pozitife kayıp osilasyona yol açmasını önlemektir. Ders kaynağında ikinci amaç bandı genişletmek olarak geçer; “daraltmak” tam tersidir.' },
+  { t: 'Şekilde verilen eleman için aşağıdakilerden hangisi yanlıştır?', fig: FIG_OPTO,
+    o: ['yükseltme amacıyla kullanılır', 'optokuplördür', 'izolasyon amacıyla kullanılır', 'infrared led ile optik transistörden oluşur', 'EKG cihazında kullanılır'], a: 'A', s: 'yuk',
+    w: 'Eleman optokuplördür: 1-2 uçlarındaki LED’in ışığı 3-4 uçlarındaki fototransistörü sürer. İki taraf elektriksel olarak bağlı olmadığı için hastayı şebekeden yalıtmakta kullanılır; görevi yükseltmek değildir.' },
+  { t: '“Ekstremite derivasyonları, .......... ve .......... yerleştirilen .......... elektrottan elde edilir.” Tümcesindeki boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?',
+    o: ['sol kol - sağ bacağa - iki', 'iki kol - iki bacağa - dört', 'iki kol - sol bacağa - üç', 'sağ kol - iki bacağa - üç', 'iki kol - sağ bacağa - üç'], a: 'B', s: 'ekg',
+    w: 'Mandal elektrotlar iki kola ve iki bacağa takılır, toplam dörttür. Sağ bacak toprak ucudur. C şıkkı çeldiricidir: Einthoven üçgeni yalnızca iki kolu ve sol bacağı kullanır.' },
+  { t: 'Geiger-Müller sayacı aşağıdakilerden hangisinin şiddetini ölçmek için kullanılır?',
+    o: ['Alfa ışınları', 'Beta ışınları', 'Gama ışınları', 'X ışınları', 'Hepsi'], a: 'E', s: 'alg',
+    w: 'Tüpe giren ışın içerideki gazı iyonlaştırır ve kısa bir akım darbesi oluşturur. Dört ışın türü de bu etkiyi yaptığı için hepsi ölçülebilir.' },
+  { t: 'Dozimetre ne amaçla kullanılır?',
+    o: ['Işık şiddetinin ölçümünü yapar.', 'Ses şiddetinin ölçümünü yapar.', 'Radyoaktivite ışıma algılayıcısı olarak kullanılır.', 'Kan sayımı için kullanılır.', 'Medikal görüntüleme amaçlı kullanılır.'], a: 'C', s: 'alg',
+    w: 'Dozimetre, radyasyonlu ortamda çalışan kişinin aldığı dozu izleyen ışıma algılayıcısıdır. Görüntüleme yapmaz, yalnızca maruziyeti ölçer.' },
+  { t: 'Aralık empedans sayacı için aşağıdakilerden hangisi yanlıştır?',
+    o: ['Sayaç ünitesinde üç adet odacık bulunmaktadır.', 'Düzenek içindeki sıvı pompa motorları yardımıyla devridaim ettirilir.', 'Odacıkların ortasında odacıkları birbirine bağlayan delik mevcuttur.', 'Odacıklar içindeki sıvının iletken olması için katkı tuzu gibi katkı malzemesi kullanılabilir.', 'Kan hücrelerinin sayılmasında kullanılır.'], a: 'A', s: 'alg',
+    w: 'Sayaçta üç değil iki odacık vardır; ortadaki küçük delik ikisini birbirine bağlar. Hücre delikten geçerken direnç bir an yükselir ve bu değişimler sayılır.' },
+  { t: 'Aşağıdakilerden hangisi LDR’ler için söylenemez?',
+    o: ['Üretiminde kadmiyum sülfit (CdS) ve kadmiyum selenid (CdSe) gibi malzemeler kullanılır.', 'Kanın renk yoğunluğunu belirleyen tıbbi cihazlarda kullanılır.', 'Alarm sistemlerinde kullanılır.', 'Dirençleri üzerine düşen ışık şiddetiyle doğru orantılı olarak değişir.', 'Hareket dedektörlerinde kullanılır.'], a: 'D', s: 'alg',
+    w: 'LDR’nin direnci ışık şiddetiyle ters orantılıdır: ışık artınca azalır, karanlıkta yükselir.' },
+  { t: 'Bir EMG işaretini zaman uzayında incelemek için aşağıdakilerden hangisi yapılan işlemlerdendir?',
+    o: ['doğrultma', 'ortalama alma', 'integral alma', 'etkin değerin ölçülmesi', 'Hepsi'], a: 'E', s: 'emg',
+    w: 'İşaret önce doğrultulur; sonra ortalaması ve integrali alınır, etkin değeri (RMS) ölçülür. Şıkların hepsi zaman uzayı işlemidir.' },
+  { t: 'Aşağıdakilerden hangisi pozitif basınçlı ventilasyon için gerekli ekipmanlardandır?',
+    o: ['Maske ve maskeyi tutan aparat', 'Ventilatör', 'Ventilatör devresi', 'Oksijen sistemi', 'Hepsi'], a: 'E', s: 'vent',
+    w: 'Maske ve aparatı, ventilatör, ventilatör devresi ve oksijen sistemi birlikte gerekir. Kaynakta bunlara nemlendirici de eklenir.' },
+
+  /* 18-37: 2021 final PDF’inden eklenenler */
+  { t: '“Temel olarak işlemsel yükselteç giriş devresinde .........., kazancı sağlayan .......... ve .......... olarak üç ana bölümden oluşur.” Tümcesinde boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?',
+    o: ['çıkış yükselteci - fark yükselteci - gerilim yükselteci', 'çıkış yükselteci - gerilim yükselteci - fark yükselteci', 'gerilim yükselteci - fark yükselteci - çıkış yükselteci', 'gerilim yükselteci - çıkış yükselteci - fark yükselteci', 'fark yükselteci - gerilim yükselteci - çıkış yükselteci'], a: 'E', s: 'yuk',
+    w: 'Girişteki fark yükselteci iki işaretin farkını alır, gerilim yükselteci yüksek kazancı sağlar, çıkış katı da düşük çıkış direnciyle yükü sürer.' },
+  { t: 'Elektrik akımının insan vücudunda yol açabileceği yaralanmaların şiddeti aşağıdakilerden hangisine bağlıdır?',
+    o: ['Akımın şiddetine', 'İnsan vücudu boyunca aldığı yola', 'Akımın doğru akım mı yoksa alternatif akım mı olduğuna', 'Hepsine', 'Akımın frekansına'], a: 'D', s: 'akim',
+    w: 'Akımın şiddeti, vücutta izlediği yol, doğru ya da alternatif oluşu ve frekansı sonucu birlikte belirler. Temas süresi de şıklarda olmayan bir başka etkendir.' },
+  { t: 'Aşağıdakilerden hangisi alçak frekanslı kalp seslerindendir?',
+    o: ['karıncığın dolma sesi', 'toplardamar basıncı', 'mitral kapağın açılma sesi', 'kanın yön değiştirme sesi', 'fırlatma sesi'], a: 'B', s: 'kalp',
+    w: 'Alçak frekanslı grupta karotis, toplardamar ve apeks basınçları vardır. Diğer dört şık yüksek frekanslı gruba girer.' },
+  { t: 'Aşağıdakilerden hangisi kalbin yüksek frekanslı gürültü seslerinden değildir?',
+    o: ['Diyastolik ortası sesler', 'Diyastolik öncesi sesler', 'İkinci kalp sesi', 'Fırlatma sesleri', 'Kanın yön değiştirme sesleri'], a: 'C', s: 'kalp',
+    w: 'İkinci kalp sesi gürültü değil, normal (basit) kalp sesidir. Fırlatma ve yön değiştirme sesleri sistolik, diyastol öncesi ve ortası sesler diyastolik gürültüdür.' },
+  { t: '“Net oksijen alımı, solunumda alınan ve atılan gazlardaki oksijen yoğunluklarının ölçümü ile yapılır. Bu işi yapan düzene .......... denir.” Boşluğa aşağıdakilerden hangisi gelmelidir?',
+    o: ['hava kemeri', 'volüm ayarlı ventilatör', 'solunummetre', 'basınç ayarlı ventilatör', 'negatif basınçlı ventilatör'], a: 'C', s: 'debi',
+    w: 'Solunummetre bir ölçüm düzenidir: maske, burun kıskacı ve atılan havayı toplayan torbadan oluşur. Diğer şıklar ölçüm yapmaz, solunuma destek verir.' },
+  { t: '“.......... ve .......... teknikleri ikisi birlikte uygulandığında omurilik, çevresel sinir ve kas hastalıkları hakkında hem oldukça isabetli teşhis hem de hastalığın nasıl seyredeceği hakkında bilgi verir.” Tümcesindeki boşluklara aşağıdakilerden hangisi gelmelidir?',
+    o: ['ENG, EEG', 'EMG, EKG', 'EEG, EMG', 'ENG, EMG', 'ENG, EKG'], a: 'D', s: 'eng',
+    w: 'ENG sinir iletimini, EMG kasın elektriksel etkinliğini ölçer; sinir ve kas hastalıkları için ikisi birbirini tamamlar. EEG beyne, EKG kalbe aittir.' },
+  { t: 'Aşağıdakilerden hangisi bir işlemsel yükselteç için söylenemez?',
+    o: ['İşlemsel yükselteç düşük frekans uygulamalarında yüksek kazanç sağlar.', 'Pratikte işlemsel yükselteçler frekansa bağımlı devre elemanları değildir.', 'İşlemsel yükselteç yüksek frekanslarda ise düşük kazanç sağlar.', 'İşlemsel yükseltecin AC sinyal yükselteci olarak kullanıldığı durumlarda tek güç kaynağı kullanmak yeterlidir.', 'İşlemsel yükselteçler ±5 V ile beslenebilir.'], a: 'B', s: 'yuk',
+    w: 'Açık çevrim kazancı frekans yükseldikçe düşer, yani eleman frekansa bağımlıdır. A ve C şıkları da zaten bunu söyler.' },
+  { t: 'Foto piller ne amaçla kullanılır?',
+    o: ['Isı enerjisini elektrik enerjisine dönüştürürler.', 'Elektrik enerjisini ısı enerjisine dönüştürürler.', 'Işık enerjisini elektrik enerjisine dönüştürürler.', 'Elektrik enerjisini ışık enerjisine dönüştürürler.', 'Işınım enerjisini elektrik enerjisine dönüştürürler.'], a: 'C', s: 'alg',
+    w: 'Fotopil, üzerine ışık düşünce uçları arasında gerilim üretir. E şıkkındaki “ışınım” daha geniş bir kavramdır; ders kaynağındaki ifade “ışık enerjisi”dir.' },
+  { t: 'Şekil için aşağıdakilerden hangisi yanlıştır?', fig: FIG_AV,
+    o: ['aVF derivasyonu ile sol bacaktan kalbe bakılır.', 'aVR derivasyonu ile sağ omuzdan kalbe bakılır.', 'aVF derivasyonu ile sağ bacaktan kalbe bakılır.', 'aVL derivasyonu ile sol omuzdan kalbe bakılır.', 'Arttırılmış ekstremite derivasyonlarını göstermektedir.'], a: 'C', s: 'ekg',
+    w: 'aVF’deki F “foot” (ayak) kelimesinden gelir ve sol bacağı gösterir. Sağ bacak elektrodu yalnızca topraktır, derivasyon oluşturmaz.' },
+  { t: '“Tansiyon aletlerinin literatürdeki adı .......... dir.” Tümcesindeki boşluğa aşağıdakilerden hangisi gelmelidir?',
+    o: ['spigmomanometre', 'spigmanometre', 'manometre', 'sfigmomanometre', 'sfigmanometre'], a: 'D', s: 'tan',
+    w: '“Sfigmo” (nabız) ile “manometre” (basınçölçer) kelimelerinden gelir. Benzer yazılışlar hatalıdır; manometre ise aletin yalnızca basınç göstergesidir.' },
+  { t: 'Aşağıdakilerden hangisi ideal bir işlemsel yükselteçten beklenen özelliklerden değildir?',
+    o: ['Bant genişliği sonsuzdur.', 'Açık çevrim (geri beslemesiz) kazancı sonsuzdur.', 'Gerilim kaldırma kapasitesi sonsuzdur.', 'Çıkış direnci sonsuzdur.', 'Gürültüsü yoktur.'], a: 'D', s: 'yuk',
+    w: 'İdeal yükselteçte çıkış direnci sıfırdır; sonsuz olan giriş direncidir. Kazanç, bant genişliği ve gerilim kaldırma kapasitesi de sonsuz kabul edilir.' },
+  { t: 'Aşağıdakilerden hangisi EKG sinyalini bozacak gürültü kaynaklarındandır?',
+    o: ['Elektrotların yerlerinden oynamaları', 'Aynı anda defibrilasyon yapılması sebebiyle yüksek giriş gerilimleri', 'Elektriksel alanın etkileri', 'Statik elektrik boşalmaları', 'Hepsi'], a: 'E', s: 'par',
+    w: 'Dördü de EKG girişine kalpten gelmeyen bir işaret bindirir. Bu yüzden EKG yükselteçleri yüksek CMRR’li ve defibrilasyona karşı korumalı yapılır.' },
+  { t: 'Aşağıdaki tabloda bir damarın mekanik eşdeğerinin elektriksel büyüklükler cinsinden karşılığı verilmiştir. Bu tablodaki boşluklara yukarıdan aşağıya sırasıyla aşağıdakilerden hangisi gelmelidir?', fig: TABLO,
+    o: ['Q - akış miktarı, P - basınç', 'P - basınç, O - akım', 'Q - akış miktarı, B - potansiyel fark', 'O - akım, P - basınç', 'P - basınç, Q - akış miktarı'], a: 'A', s: 'debi',
+    w: 'Akımın (I) karşılığı akış miktarı (Q), gerilimin (V) karşılığı basınçtır (P). Tabloda akım üstte olduğu için sıra Q, P olmalıdır; E şıkkı aynı büyüklükleri ters sırayla verir.' },
+  { t: 'Kalbin mekanik aktivitesi sonucu oluşan mekanik titreşimler aşağıdakilerden hangisi ile incelenebilir?',
+    o: ['Hepsi', 'steteskop', 'bir kateter yardımıyla kalbin içerisinden', 'mekanik darbelere duyarlı bir dönüştürücü', 'PKG mikrofonu'], a: 'A', s: 'kalp',
+    w: 'Dördü de kullanılır: kateter kalbin içinden, steteskop, PKG mikrofonu ve göğse konan dönüştürücü ise dışarıdan ölçüm yapar.' },
+  { t: 'Aşağıdakilerden hangisi pozitif basınçlı ventilatördür?',
+    o: ['“Chest cuirass” tipi ventilatörler', 'yağmurluk tipi ventilatörler', 'deniz kabuğu tipi ventilatörler', 'sallanan yataklar', 'volüm (hacim) ayarlı ventilatörler'], a: 'E', s: 'vent',
+    w: 'Volüm ayarlı ventilatör havayı basınçla akciğere iter. Diğer dört şık göğsün dışından çalışan negatif basınçlı grupta sayılır.' },
+  { t: '“Biyopotansiyel işaretlerin (biyoelektrik ve fizyolojik) hemen hemen hepsi .......... genliklidir ve .......... işaretleri şeklindedir.” Tümcesinde boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?',
+    o: ['küçük - fark', 'büyük - toplam', 'Hiçbiri', 'büyük - fark', 'küçük - toplam'], a: 'A', s: 'yuk',
+    w: 'Bu işaretler çok zayıftır ve vücuttaki iki nokta arasındaki potansiyel farkı olarak ölçülür. Fark yükselteci kullanılmasının nedeni budur.' },
+  { t: '“EEG işaretlerinin genlikleri EKG ve EMG işaretlerinden en az on kat daha .......... olduğundan, EEG yükselteçlerinin kazançları oldukça .......... olmalıdır.” Tümcesinde boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?',
+    o: ['büyük - büyük', 'Hiçbiri', 'küçük - küçük', 'küçük - büyük', 'büyük - küçük'], a: 'D', s: 'yuk',
+    w: 'EEG çok zayıf bir işarettir; işlenebilir düzeye çıkarmak için yüksek kazanç gerekir.' },
+  { t: '“İğne tipi elektrot kullanıldığında elde edilen sinyalin genliği daha .......... olacağından yükseltecin kazancının .......... olmasına gerek kalmaz.” Tümcesinde boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?',
+    o: ['Hiçbiri', 'büyük - büyük', 'büyük - küçük', 'küçük - büyük', 'küçük - küçük'], a: 'B', s: 'yuk',
+    w: 'İğne elektrot sinyali kaynağına çok yakından alır, genlik zaten büyüktür. Bu yüzden kazancın da büyük olmasına gerek kalmaz.' },
+  { t: 'Foto diyotlar devreye nasıl bağlanır?',
+    o: ['Ters polarize olacak şekilde bağlanır.', 'Seri bağlanır.', 'Hiçbiri.', 'Paralel bağlanır.', 'Doğru polarize olacak şekilde bağlanır.'], a: 'A', s: 'alg',
+    w: 'Ters polarmada karanlıkta çok küçük bir sızıntı akımı geçer, ışık arttıkça bu akım büyür. Işık bu değişimden algılanır.' },
+  { t: '2,5 MHz frekansında Doppler kan akış ölçümü yapılmaktadır. Transdüser ile damar arası açı 30°, kanın hızı 20 cm/s olduğuna göre Doppler şiftini hesaplayınız. (Sesin dokudaki hızı = 1500 m/s)',
+    o: ['577,35 Hz', '57735 Hz', '57,35 Hz', '577350 Hz', '5,773 Hz'], a: 'A',
+    w: `Δf = ${frac('2 · f<sub>0</sub> · v · cos θ', 'c')} = ${frac('2 · (2,5 × 10<sup>6</sup>) · 0,20 · cos 30°', '1500')} ≈ 577,35 Hz. B şıkkı, 20 cm/s’yi 0,20 m/s’ye çevirmeyi unutunca çıkan sonuçtur.` }
+];
+
+/* ---------- Bölüm 2: Boşluk doldurma (a: gösterilen cevaplar, x: ayrıca kabul edilenler) ---------- */
+const FILL = [
+  { t: 'İğne tipi elektrot kullanıldığında elde edilen sinyalin genliği daha {0} olacağından yükseltecin kazancının {1} olmasına gerek kalmaz.',
+    a: [['büyük', 'yüksek'], ['büyük', 'yüksek']], s: 'yuk',
+    w: 'İğne elektrot sinyali kaynağına çok yakından alır; genlik zaten büyük olduğu için yüksek kazanca ihtiyaç duyulmaz.' },
+  { t: 'Biyopotansiyel işaretlerin (biyoelektrik ve fizyolojik) hemen hemen hepsi {0} genliklidir ve {1} işaretleri şeklindedir.',
+    a: [['küçük', 'düşük'], ['fark', 'diferansiyel']], x: [[], ['farksal', 'differential']], s: 'yuk',
+    w: 'Bu işaretler vücuttaki iki nokta arasındaki potansiyel farkı olarak ölçülür. Fark yükselteci kullanılmasının nedeni budur.' },
+  { t: 'EEG işaretlerinin genlikleri EKG ve EMG işaretlerinden en az on kat daha {0} olduğundan, EEG yükselteçlerinin kazançları oldukça {1} olmalıdır.',
+    a: [['küçük', 'düşük'], ['büyük', 'yüksek']], s: 'yuk',
+    w: 'İşaret ne kadar zayıfsa, işlenebilir düzeye çıkarmak için o kadar çok yükseltmek gerekir.' },
+  { t: 'Yaygın olarak kullanılan ve 0 °C’de 100 Ω değerinde direnç veren platin RTD {0} olarak bilinir.',
+    a: [['PT100']], s: 'alg',
+    w: '“Pt” platini, “100” ise 0 °C’deki direncin ohm değerini gösterir.' },
+  { t: 'Foto diyotlar devreye {0} olacak şekilde bağlanırlar.',
+    a: [['ters polarize', 'ters polarmalı', 'ters kutuplu']], s: 'alg',
+    x: [['ters polarma', 'ters polarizasyon', 'ters polarizasyonlu', 'ters kutuplanmış', 'ters yönde polarize', 'ters yönde kutuplanmış']],
+    w: 'Ters polarmada karanlıkta yalnızca çok küçük bir sızıntı akımı geçer; ışık arttıkça bu akım büyür ve ölçülebilir.' }
+];
+
+/* ---------- Bölüm 3: Klasik ve hesaplama ---------- */
+const CMRR = frac('|A<sub>d</sub>|', '|A<sub>cm</sub>|');
+const CARDS = [
+  { q: 'Optik sensörler hangileridir? Maddeler halinde yazınız.', s: 'alg', a: `
+    <p><b>Ders kaynağındaki liste</b> (önce bunları yaz):</p>
+    <ul>
+      <li><b>Fotodirenç (LDR):</b> Üzerine düşen ışık arttıkça direnci azalır.</li>
+      <li><b>Fotodiyot:</b> Ters polarize bağlanır, ışık arttıkça geçirdiği akım artar.</li>
+      <li><b>Fototransistör:</b> Işıkla tetiklenir, fotodiyottan daha büyük akım verir.</li>
+      <li><b>Fotopil (güneş pili, fotovoltaik hücre):</b> Harici besleme olmadan ışığı gerilime çevirir.</li>
+      <li><b>LED ve infrared diyot:</b> Işık yayan elemanlardır; kaynakta optik dönüştürücü olarak aynı başlıkta yer alır.</li>
+    </ul>
+    <p><b>Ek örnekler:</b></p>
+    <ul>
+      <li><b>Fotoçoğaltıcı tüp (PMT):</b> Çok zayıf ışığı algılayıp çoğaltır.</li>
+      <li><b>Fiber optik sensör:</b> Fiberdeki ışık değişimini ölçer, elektromanyetik girişimden etkilenmez.</li>
+      <li><b>CCD ve CMOS görüntü sensörleri:</b> Endoskopi gibi uygulamalarda ışığı sayısal görüntüye çevirir.</li>
+    </ul>` },
+  { q: 'CMRR ne demektir? Açılımını yazarak kısaca açıklayınız.', s: 'yuk', a: `
+    <p><b>Açılımı:</b> Common-Mode Rejection Ratio, yani ortak mod (ortak işaret) bastırma oranı.</p>
+    <p><b>Açıklama:</b> Yükseltecin, girişleri arasındaki fark işaretini yükseltirken iki girişe aynı anda gelen ortak işareti (örneğin 50 Hz şebeke gürültüsünü) ne kadar bastırabildiğini gösterir.</p>
+    <div class="formula">
+      <div>CMRR = ${CMRR}</div>
+      <div>CMRR (dB) = 20 · log<sub>10</sub> <span class="par">(</span>${CMRR}<span class="par">)</span></div>
+    </div>
+    <p>A<sub>d</sub> fark kazancı, A<sub>cm</sub> ortak mod kazancıdır. Örnek: 80 dB, fark işaretinin ortak işaretten 10.000 kat fazla yükseltilmesi demektir.</p>
+    <p><b>Önemi:</b> Biyopotansiyel işaretler çok küçük olduğu için CMRR ne kadar yüksekse ölçüm o kadar temiz olur.</p>` },
+  { q: 'Elektriksel İletkenlik (Direnç) Algılayıcısı nedir? Ne amaçla kullanılır? Kısaca açıklayınız.', s: 'alg', a: `
+    <p><b>Tanım:</b> İletken bir sıvının içindeki iki elektrot arasında oluşan direnç (iletkenlik) değişimini ölçerek gözle görülmeyen mikroorganizma ve parçacıkları algılayan, sayan elemandır.</p>
+    <p><b>Çalışması:</b> İki odacık küçük bir delikle birbirine bağlıdır. Kan hücresi çevresindeki sıvıdan daha dirençli olduğu için delikten geçerken direnci bir an yükseltir. Darbe sayısı hücre sayısını, darbe genliği hücre hacmini verir (Coulter ilkesi).</p>
+    <p><b>Kullanım amacı:</b> En çok kan sayım (hemogram) cihazlarında alyuvar ve akyuvarları saymak için kullanılır. Başka alanlarda parçacık sayımında, diyaliz cihazlarında da sıvının iletkenliğini izlemekte kullanılır.</p>` },
+  { q: 'Pirometre nedir ve hangi durumlarda kullanılır?', s: 'piro', a: `
+    <p><b>Tanım:</b> Bir cismin yaydığı ısıl ışınımı algılayarak sıcaklığını temas etmeden ölçen cihazdır.</p>
+    <p><b>Kullanıldığı durumlar:</b></p>
+    <ul>
+      <li>Hareketli cisimlerin sıcaklığını ölçerken</li>
+      <li>Temaslı sensörün zarar göreceği çok sıcak veya sert ortamlarda</li>
+      <li>Dokunmadan, steril ölçüm gerektiğinde (örneğin kızılötesi ateş ölçerler)</li>
+      <li>Ulaşılması zor veya tehlikeli yüzeylerde</li>
+    </ul>` },
+  { q: 'Kazanç katsayısı 4 olan yükselteç girişine uygulanan 50 mV genlikli sinyal yükselteç çıkışından kaç mV olarak elde edilir?', s: 'yuk', a: `
+    <div class="formula">
+      <div>V<sub>out</sub> = A<sub>v</sub> × V<sub>in</sub></div>
+      <div>V<sub>out</sub> = 4 × 50 mV = <b>200 mV</b></div>
+    </div>
+    <p>Kazanç birimsiz bir katsayıdır, bu yüzden sonuç girişle aynı birimde (mV) çıkar.</p>` },
+  { q: 'Tıbbi Termal Görüntülemenin ana kullanım alanlarından 4’ünü yazınız.', s: 'term', a: `
+    <p>Beş örnek, dördü yeterli:</p>
+    <ul>
+      <li>Meme (göğüs) kanseri erken teşhis taraması</li>
+      <li>Vasküler (damar) sistem taramaları</li>
+      <li>İnflamasyon (iltihap) ve ağrı bölgelerinin belirlenmesi</li>
+      <li>Dermatoloji (cilt) taramaları</li>
+      <li>Nöro-kas-iskelet sistemi analizi</li>
+    </ul>
+    <p class="note">Klinik not: Termal görüntüleme meme kanserinde yalnızca yardımcı yöntemdir, mamografinin yerine geçmez (FDA uyarısı).</p>` },
+  { q: '2,5 MHz frekansında Doppler kan akış ölçümü yapılmaktadır. Transdüser ile damar arası açı 30°, kanın hızı 20 cm/s olduğuna göre Doppler şiftini hesaplayınız. (Sesin dokudaki hızı = 1500 m/s)', a: `
+    <p><b>Verilenler:</b></p>
+    <ul>
+      <li>f<sub>0</sub> = 2,5 MHz = 2,5 × 10<sup>6</sup> Hz</li>
+      <li>v = 20 cm/s = 0,20 m/s</li>
+      <li>θ = 30°, cos 30° ≈ 0,866</li>
+      <li>c = 1500 m/s</li>
+    </ul>
+    <div class="formula">
+      <div>Δf = ${frac('2 · f<sub>0</sub> · v · cos θ', 'c')}</div>
+      <div>Δf = ${frac('2 · (2,5 × 10<sup>6</sup>) · 0,20 · cos 30°', '1500')}</div>
+      <div>Δf ≈ <b>577,35 Hz</b></div>
+    </div>
+    <p class="note">Hızı m/s, frekansı Hz yazmayı unutma. cos 30° için 0,866 alırsan 577,33 çıkar; fark yuvarlamadandır.</p>` }
+];
+
+/* ---------- Durum (tarayıcıda saklanır) ---------- */
+const KEY = 'bmm141', L = 'ABCDE', TOTAL = MCQ.length + FILL.length + CARDS.length;
+const ids = MCQ.map((_, i) => i + 1);
+let S = { tab: 'test', mode: 'aninda', order: [...ids], view: null, ans: {}, seen: {}, fill: {}, checked: {}, open: {}, known: {} };
+let peek = false, openBefore = {};   // “Bütün Cevapları Göster” açık mı, kartların önceki hâli
+try {
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old && Array.isArray(old.order)) {
+    const kept = old.order.filter(id => ids.includes(id));
+    S = { ...S, ...old, order: [...kept, ...ids.filter(id => !kept.includes(id))] };
+    if (kept.length !== ids.length) S.view = null;   // eski sürümden gelindiyse yeni sorular da görünsün
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(peek ? { ...S, open: openBefore } : S)); } catch (e) {} };
+const say = m => { $('#duyuru').textContent = m; };
+const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const toTop = () => window.scrollTo({ top: 0, behavior: smooth });
+
+/* ---------- Test ---------- */
+const Q = id => MCQ[id - 1];
+const hit = id => S.ans[id] === Q(id).a;
+const shown = () => S.view ? S.order.filter(id => S.view.includes(id)) : S.order;
+const wrong = () => ids.filter(id => S.seen[id] && !hit(id));
+
+function renderTest() {
+  const list = shown();
+  $('#liste').innerHTML = list.map((id, i) => `
+    <section class="q" id="q${id}">
+      <span class="q-no" aria-hidden="true">${i + 1}</span>
+      <h3 class="q-text" id="t${id}"><span class="sr">Soru ${i + 1}.</span> ${Q(id).t}</h3>
+      <div class="q-rest">
+        ${Q(id).fig || ''}
+        <div role="group" aria-labelledby="t${id}">
+          ${Q(id).o.map((o, k) => `<button type="button" class="opt" data-q="${id}" data-v="${L[k]}"><span class="ltr">${L[k]}</span><span>${o}<span class="tag"></span></span></button>`).join('')}
+        </div>
+        <div class="why" hidden></div>
+      </div>
+    </section>`).join('');
+  $('#harita').innerHTML = list.map((id, i) => `<button type="button" class="dot" data-go="${id}">${i + 1}</button>`).join('');
+  list.forEach(id => paintQ(id));
+  refresh();
+}
+
+function paintQ(id) {
+  const el = $('#q' + id);
+  if (!el) return;
+  const q = Q(id), pick = S.ans[id], seen = !!S.seen[id], open = seen || peek, ok = hit(id);
+  $$('.opt', el).forEach(b => {
+    const v = b.dataset.v;
+    const m = !open ? (v === pick ? 'picked' : '') : v === q.a ? 'ok' : v === pick ? 'bad' : '';
+    b.dataset.mark = m;
+    b.setAttribute('aria-pressed', v === pick);
+    b.setAttribute('aria-disabled', open);
+    $('.tag', b).textContent = !open || !m ? '' : m === 'bad' ? 'Senin cevabın' : ok ? 'Doğru bildin' : 'Doğru cevap';
+  });
+  const why = $('.why', el);
+  const verdict = !seen ? `Doğru cevap ${q.a}.` : ok ? 'Doğru.' : `${pick ? 'Yanlış' : 'Boş bıraktın'}. Doğru cevap ${q.a}.`;
+  why.hidden = !open;
+  why.innerHTML = open ? `<p><b class="${ok || !seen ? 'yes' : 'no'}">${verdict}</b></p><p>${q.w}</p>${src(q.s)}` : '';
+  const dot = $(`.dot[data-go="${id}"]`);
+  const mark = !seen ? (pick ? 'picked' : '') : ok ? 'ok' : 'bad';
+  const label = mark === 'ok' ? 'doğru' : mark === 'bad' ? 'yanlış' : mark === 'picked' ? 'işaretli' : 'boş';
+  dot.dataset.mark = mark;
+  dot.setAttribute('aria-label', `${dot.textContent}. soru: ${label}`);
+}
+
+function refresh() { paintTop(); paintTools(); paintEnd(); }
+
+function paintTop() {
+  const right = ids.filter(id => S.seen[id] && hit(id)).length;
+  const pending = ids.filter(id => S.ans[id] && !S.seen[id]).length;
+  const filled = FILL.filter((_, i) => fillOk(i)).length;
+  const known = CARDS.filter((_, i) => S.known[i]).length;
+  const pct = (right + filled + known) / TOTAL * 100;
+  $('#puan').textContent = Math.round(pct);
+  $('#serit').setAttribute('aria-valuenow', Math.round(pct));
+  $('#iz').style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+  $('#duz').style.left = pct + '%';
+  $('#n-test').textContent = pending ? `${pending} işaretli` : `${right}/${MCQ.length} doğru`;
+  $('#n-bosluk').textContent = `${filled}/${FILL.length} doğru`;
+  $('#n-klasik').textContent = `${known}/${CARDS.length} öğrenildi`;
+}
+
+function paintTools() {
+  const n = wrong().length, t = $('#tekrar');
+  $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  $('#mod-not').textContent = S.mode === 'aninda'
+    ? 'Şıkkı seçince doğru cevap ve açıklaması hemen açılır.'
+    : 'Cevaplar gizli kalır, “Testi Bitir” deyince hepsi birden açılır.';
+  t.disabled = !n;
+  t.textContent = 'Yanlışları Tekrar Çöz' + (n ? ` (${n})` : '');
+  $('#altkume').hidden = !S.view;
+}
+
+function paintEnd() {
+  const list = shown(), left = list.filter(id => !S.seen[id]), box = $('#sonuc');
+  if (left.length) {
+    const marked = left.filter(id => S.ans[id]).length;
+    box.innerHTML = S.mode === 'sinav'
+      ? `<p>${left.length} sorudan ${marked} tanesi işaretli.</p><button type="button" class="btn main" data-act="bitir">Testi Bitir</button>`
+      : `<p>${left.length} soru kaldı.</p>`;
+    return;
+  }
+  const bad = list.filter(id => !hit(id)), empty = bad.filter(id => !S.ans[id]).length;
+  const links = bad.map(id => `<button type="button" class="link" data-go="${id}">${list.indexOf(id) + 1}. soru</button>`).join(', ');
+  box.innerHTML = `<p class="text-2xl font-bold">${list.length} sorudan ${list.length - bad.length} doğru</p>`
+    + (bad.length
+      ? `<p>${bad.length - empty} yanlış${empty ? `, ${empty} boş` : ''}. Tekrar bak: ${links}</p><button type="button" class="btn main" data-act="tekrar">Yanlışları Tekrar Çöz</button>`
+      : '<p>Hepsi doğru. Boşluk ve klasik bölümlerine geçebilirsin.</p>')
+    + (S.view ? ' <button type="button" class="btn" data-act="tumu">Tüm Sorulara Dön</button>' : '');
+}
+
+function choose(id, v) {
+  if (S.seen[id] || peek) return;
+  if (S.mode === 'sinav' && S.ans[id] === v) delete S.ans[id];
+  else S.ans[id] = v;
+  if (S.mode === 'aninda') {
+    S.seen[id] = 1;
+    say(hit(id) ? 'Doğru.' : `Yanlış. Doğru cevap ${Q(id).a}.`);
+  }
+  paintQ(id); refresh(); save();
+}
+
+function setMode(m) {
+  setPeek(false);
+  S.mode = m;
+  if (m === 'aninda') ids.forEach(id => { if (S.ans[id]) S.seen[id] = 1; });
+  ids.forEach(id => paintQ(id)); refresh(); save();
+}
+
+/* ---------- Bütün cevapları göster / gizle (puana ve işaretlere dokunmaz) ---------- */
+function setPeek(on) {
+  if (on === peek) return;
+  const spot = $$('.q').find(el => el.offsetParent && el.getBoundingClientRect().bottom > 130);
+  const y = spot ? spot.getBoundingClientRect().top : 0;
+  peek = on;
+  if (on) { openBefore = S.open; S.open = Object.fromEntries(CARDS.map((_, i) => [i, true])); }
+  else S.open = openBefore;
+  ids.forEach(id => paintQ(id));
+  FILL.forEach((_, i) => paintFill(i));
+  CARDS.forEach((_, i) => paintCard(i));
+  $$('[data-act=goster]').forEach(b => { b.textContent = on ? 'Cevapları Gizle' : 'Bütün Cevapları Göster'; });
+  $('#acik').hidden = !on;
+  document.body.classList.toggle('peek', on);
+  if (spot) window.scrollBy(0, spot.getBoundingClientRect().top - y);   // okuduğun soru yerinde kalsın
+  say(on ? 'Bütün cevaplar açıldı.' : 'Cevaplar gizlendi.');
+}
+
+/* ---------- Boşluk doldurma ---------- */
+const fold = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9]/g, '');
+const typed = (i, k) => S.fill[i + '-' + k] || '';
+const good = (i, k) => {
+  const accepted = [...FILL[i].a[k], ...((FILL[i].x || [])[k] || [])].map(x => fold(x));
+  const parts = typed(i, k).split(/[\/,()]|\sveya\s/i).map(x => fold(x)).filter(Boolean);
+  return parts.length > 0 && parts.every(p => accepted.includes(p));
+};
+const fillOk = i => !!S.checked[i] && FILL[i].a.every((_, k) => good(i, k));
+
+function renderFill() {
+  $('#bosluklar').innerHTML = FILL.map((f, i) => `
+    <form class="q fill" data-f="${i}">
+      <span class="q-no" aria-hidden="true">${i + 1}</span>
+      <p class="q-text">${f.t.replace(/\{(\d)\}/g, (_, k) => `<input class="blank" data-b="${i}-${k}" aria-label="${i + 1}. soru, ${+k + 1}. boşluk" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">`)}</p>
+      <div class="q-rest"><button class="btn main">Kontrol Et</button><div class="why" hidden></div></div>
+    </form>`).join('');
+  $$('.blank').forEach(n => { n.value = S.fill[n.dataset.b] || ''; });
+  FILL.forEach((_, i) => paintFill(i));
+}
+
+function paintFill(i) {
+  const f = FILL[i], el = $(`[data-f="${i}"]`), on = !!S.checked[i], open = on || peek, why = $('.why', el);
+  const many = f.a.length > 1;
+  $$('.blank', el).forEach((n, k) => { n.dataset.mark = !on ? '' : good(i, k) ? 'ok' : 'bad'; });
+  why.hidden = !open;
+  why.innerHTML = !open ? '' : f.a.map((a, k) => {
+    const answer = `Doğru cevap: <b>${a[0]}</b>${a.length > 1 ? ` (veya ${a.slice(1).join(', ')})` : ''}`;
+    if (!on) return `<p>${many ? `${k + 1}. boşluk. ` : ''}${answer}</p>`;
+    const g = good(i, k), word = g ? 'doğru' : typed(i, k).trim() ? 'yanlış' : 'boş';
+    return `<p><b class="${g ? 'yes' : 'no'}">${many ? `${k + 1}. boşluk` : 'Cevabın'}: ${word}.</b> ${answer}</p>`;
+  }).join('') + `<p>${f.w}</p>${src(f.s)}`;
+}
+
+function checkFill(i) {
+  S.checked[i] = 1;
+  paintFill(i); paintTop(); save();
+  say(fillOk(i) ? 'Doğru.' : 'Yanlış ya da boş var. Doğru cevap sorunun altında.');
+}
+
+/* ---------- Klasik kartlar ---------- */
+function renderCards() {
+  $('#kartlar').innerHTML = CARDS.map((c, i) => `
+    <section class="card q" data-k="${i}">
+      <span class="q-no" aria-hidden="true">${i + 1}</span>
+      <h3 class="q-text">${c.q}</h3>
+      <div class="q-rest">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn" data-open="${i}" aria-controls="cevap${i}">Cevabı Göster</button>
+          <button type="button" class="btn" data-know="${i}">Öğrendim</button>
+        </div>
+        <div class="ans" id="cevap${i}" hidden>${c.a}${src(c.s)}</div>
+      </div>
+    </section>`).join('');
+  CARDS.forEach((_, i) => paintCard(i));
+}
+
+function paintCard(i) {
+  const el = $(`[data-k="${i}"]`), on = !!S.open[i], known = !!S.known[i];
+  const show = $('[data-open]', el), learn = $('[data-know]', el);
+  show.textContent = on ? 'Cevabı Gizle' : 'Cevabı Göster';
+  show.setAttribute('aria-expanded', on);
+  learn.textContent = known ? '✓ Öğrendim' : 'Öğrendim';
+  learn.setAttribute('aria-pressed', known);
+  el.toggleAttribute('data-known', known);
+  $('.ans', el).hidden = !on;
+  $('#hepsi').textContent = CARDS.every((_, k) => S.open[k]) ? 'Tümünü Kapat' : 'Tümünü Aç';
+}
+
+/* ---------- Sekmeler ---------- */
+const pos = {};
+function paintTabs(focus) {
+  $$('[role=tab]').forEach(b => {
+    const on = b.dataset.tab === S.tab;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+    $('#panel-' + b.dataset.tab).hidden = !on;
+    if (on && focus) b.focus();
+  });
+}
+function openTab(name, focus) {
+  if (name === S.tab) return;
+  pos[S.tab] = window.scrollY;
+  S.tab = name;
+  paintTabs(focus);
+  window.scrollTo(0, pos[name] || 0);
+  save();
+}
+
+/* ---------- Düğme işlemleri ---------- */
+const ACT = {
+  goster() { setPeek(!peek); },
+  tekrar() {
+    const w = wrong();
+    if (!w.length) return;
+    setPeek(false);
+    w.forEach(id => { delete S.ans[id]; delete S.seen[id]; });
+    S.view = w;
+    renderTest(); save(); toTop();
+  },
+  karistir() {
+    const a = S.order;
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    renderTest(); save(); toTop(); say('Soruların sırası değişti.');
+  },
+  sifirla() {
+    if (Object.keys(S.ans).length && !confirm('Testteki bütün cevapların silinsin mi?')) return;
+    setPeek(false);
+    S.ans = {}; S.seen = {}; S.view = null; S.order = [...ids];
+    renderTest(); save(); toTop();
+  },
+  tumu() { S.view = null; renderTest(); save(); toTop(); },
+  bitir() {
+    const left = shown().filter(id => !S.seen[id]), empty = left.filter(id => !S.ans[id]).length;
+    if (empty && !confirm(`${empty} soru boş. Test yine de bitirilsin mi?`)) return;
+    left.forEach(id => { S.seen[id] = 1; paintQ(id); });
+    refresh(); save();
+    $('#sonuc').focus({ preventScroll: true });
+    $('#sonuc').scrollIntoView({ block: 'center' });
+  },
+  kontrolHepsi() { FILL.forEach((_, i) => checkFill(i)); },
+  temizle() {
+    if (Object.values(S.fill).some(Boolean) && !confirm('Yazdığın bütün boşluklar silinsin mi?')) return;
+    S.fill = {}; S.checked = {};
+    renderFill(); paintTop(); save();
+  },
+  kartlar() {
+    if (peek) { setPeek(false); return; }
+    const all = CARDS.every((_, i) => S.open[i]);
+    CARDS.forEach((_, i) => { S.open[i] = !all; });
+    CARDS.forEach((_, i) => paintCard(i));
+    save();
+  }
+};
+
+/* ---------- Olaylar ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.tab) openTab(d.tab);
+  else if (d.q) choose(+d.q, d.v);
+  else if (d.go) $('#q' + d.go).scrollIntoView({ behavior: smooth, block: 'start' });
+  else if (d.mode) setMode(d.mode);
+  else if (d.act) ACT[d.act]();
+  else if (d.open) { S.open[d.open] = !S.open[d.open]; paintCard(+d.open); save(); }
+  else if (d.know) { S.known[d.know] = !S.known[d.know]; paintCard(+d.know); paintTop(); save(); }
+});
+document.addEventListener('submit', e => { e.preventDefault(); checkFill(+e.target.dataset.f); });
+document.addEventListener('input', e => {
+  const n = e.target;
+  if (!n.classList.contains('blank')) return;
+  S.fill[n.dataset.b] = n.value;
+  const i = +n.dataset.b.split('-')[0];
+  if (S.checked[i]) { delete S.checked[i]; paintFill(i); paintTop(); }
+  save();
+});
+$('.tabs').addEventListener('keydown', e => {
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (!step) return;
+  e.preventDefault();
+  const t = $$('[role=tab]'), i = t.findIndex(b => b.dataset.tab === S.tab);
+  openTab(t[(i + step + t.length) % t.length].dataset.tab, true);
+});
+
+/* ---------- Başlangıç ---------- */
+$('#toplam').textContent = TOTAL;
+$('#iz path').setAttribute('d', 'M0 26' + 'h4q1.5-4 3 0h1.5l1 2.5 2-20 2 23 1-5.5h1q2-6 4 0h.5'.repeat(24));
+renderTest(); renderFill(); renderCards(); paintTabs();
+</script>
+</body>
+</html>
